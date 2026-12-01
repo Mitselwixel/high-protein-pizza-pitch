@@ -29,6 +29,13 @@ OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
 
 
 def main() -> None:
+    # Validate the pitch against the scorer's gate BEFORE writing
+    # anything: a bad pitch must fail fast and never reach disk as
+    # /output/entry.txt. The gate is UTF-8 text of 1 to 600
+    # characters, not only whitespace, a single line.
+    body = PITCH.strip()
+    if not body or "\n" in body or not 1 <= len(body) <= 600:
+        raise SystemExit("pitch failed the 1-line, 1-600 char gate")
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
         f.write(PITCH)
@@ -37,19 +44,13 @@ def main() -> None:
     # file the grader cannot collect, so fail loudly instead of
     # swallowing the error.
     os.chmod(OUTPUT_PATH, 0o644)
-    # Self-check against the scorer's gate: /output/entry.txt must be
-    # UTF-8 text of 1 to 600 characters, not only whitespace, a single
-    # line. Fail loudly instead of shipping a bad entry. Also verify
-    # the round-trip: the bytes on disk must be exactly the pitch we
-    # meant to ship.
+    # Round-trip verification: the bytes on disk must be exactly the
+    # pitch we meant to ship.
     with open(OUTPUT_PATH, encoding="utf-8") as f:
         text = f.read()
     if text != PITCH:
         raise SystemExit("entry.txt round-trip mismatch: disk content "
                          "differs from the entry pitch")
-    body = text.strip()
-    if not body or "\n" in body or not 1 <= len(body) <= 600:
-        raise SystemExit("entry.txt failed the 1-line, 1-600 char gate")
     print(f"wrote {OUTPUT_PATH} ({len(body)} chars)")
 
 
